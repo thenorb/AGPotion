@@ -187,8 +187,8 @@ public final class QuotaService: ObservableObject {
 
     private func parseModelFromBlock(_ block: String) -> String? {
         guard block.contains("Model Selection") else { return nil }
-        // Match: "from X to Y" - capture Y
-        let pattern = #"Model Selection[^f]*from\s+.+?\s+to\s+([A-Za-z0-9\s\.\(\)]+?)[\.\\\n]"#
+        // Match: "from X to Y" - capture Y (allow hyphens for e.g. GPT-OSS 120B)
+        let pattern = #"Model Selection[^f]*from\s+.+?\s+to\s+([\w\s\.\(\)\-]+?)[.\\\n]"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let match = regex.firstMatch(in: block, range: NSRange(block.startIndex..., in: block)),
               let range = Range(match.range(at: 1), in: block) else { return nil }
@@ -217,6 +217,13 @@ public final class QuotaService: ObservableObject {
             }
             return isThinking ? "Claude Sonnet (Thinking)" : "Claude Sonnet"
         } else if trimmed.localizedCaseInsensitiveContains("gpt") {
+            if trimmed.localizedCaseInsensitiveContains("oss") {
+                // Preserve medium/high/low qualifier for GPT-OSS
+                if trimmed.localizedCaseInsensitiveContains("high") { return "GPT-OSS (High)" }
+                if trimmed.localizedCaseInsensitiveContains("medium") { return "GPT-OSS (Medium)" }
+                if trimmed.localizedCaseInsensitiveContains("low") { return "GPT-OSS (Low)" }
+                return "GPT-OSS"
+            }
             return "GPT-4o"
         } else if trimmed.localizedCaseInsensitiveContains("flash") {
             if trimmed.localizedCaseInsensitiveContains("high") {
