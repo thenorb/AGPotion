@@ -10,6 +10,7 @@ public struct IconRenderer {
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             
             let tintColor = colorForThreshold(clampedPercent)
+            let outlineColor = NSColor.labelColor.withAlphaComponent(0.85)
             let center = CGPoint(x: rect.midX, y: 8.5)
             let radius: CGFloat = 5.8
             let tiltAngle: CGFloat = -24.0 * .pi / 180.0
@@ -26,18 +27,18 @@ public struct IconRenderer {
             // Clip to upper half (behind the planet)
             context.clip(to: CGRect(x: -11, y: 0, width: 22, height: 10))
             
-            // Draw ring band
+            // Draw subtle ring band fill
             let backRingPath = CGMutablePath()
             backRingPath.addEllipse(in: outerRingRect)
             backRingPath.addEllipse(in: innerRingRect)
             
-            tintColor.withAlphaComponent(0.55).setFill()
+            outlineColor.withAlphaComponent(0.08).setFill()
             context.addPath(backRingPath)
             context.fillPath(using: .evenOdd)
             
-            // Ring edge strokes
-            tintColor.withAlphaComponent(0.95).setStroke()
-            context.setLineWidth(0.9)
+            // Ring edge strokes in black/label outline
+            outlineColor.setStroke()
+            context.setLineWidth(1.0)
             context.addEllipse(in: outerRingRect)
             context.strokePath()
             context.addEllipse(in: innerRingRect)
@@ -85,8 +86,7 @@ public struct IconRenderer {
             flaskPath.addRoundedRect(in: lipRect, cornerWidth: 0.5, cornerHeight: 0.5)
             
             context.setLineWidth(1.0)
-            let glassOutlineColor = NSColor.labelColor.withAlphaComponent(0.75)
-            glassOutlineColor.setStroke()
+            outlineColor.setStroke()
             context.addPath(flaskPath)
             context.strokePath()
             
@@ -98,17 +98,17 @@ public struct IconRenderer {
             // Clip to lower half (in front of the planet)
             context.clip(to: CGRect(x: -11, y: -10, width: 22, height: 10))
             
-            // Draw ring band
+            // Draw subtle ring band fill
             let frontRingPath = CGMutablePath()
             frontRingPath.addEllipse(in: outerRingRect)
             frontRingPath.addEllipse(in: innerRingRect)
             
-            tintColor.withAlphaComponent(0.75).setFill()
+            outlineColor.withAlphaComponent(0.12).setFill()
             context.addPath(frontRingPath)
             context.fillPath(using: .evenOdd)
             
-            // Ring edge strokes
-            tintColor.withAlphaComponent(1.0).setStroke()
+            // Ring edge strokes in black/label outline
+            outlineColor.setStroke()
             context.setLineWidth(1.0)
             context.addEllipse(in: outerRingRect)
             context.strokePath()
