@@ -1,0 +1,19 @@
+# Xcode & SwiftPM
+.build/
+.cache/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+
+# App Bundles
+*.app
+*.dmg
+*.zip
+
+# macOS
+.DS_Store
+.Trashes
+.Spotlight-V100
+*.swp
+*~
