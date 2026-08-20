@@ -2,6 +2,49 @@ import AppKit
 import SwiftUI
 
 public struct IconRenderer {
+    public static func renderMenuBarBadge(percent: Int, modelShort: String?, showModel: Bool) -> NSImage {
+        let potionIcon = renderAGPotionIcon(percent: percent)
+        let clampedPercent = max(0, min(100, percent))
+        
+        let textString: String = {
+            if showModel, let short = modelShort, !short.isEmpty {
+                return "\(short): \(clampedPercent)%"
+            } else {
+                return "\(clampedPercent)%"
+            }
+        }()
+        
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 12.0, weight: .medium)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor.labelColor
+        ]
+        
+        let attributedString = NSAttributedString(string: textString, attributes: attributes)
+        let textSize = attributedString.size()
+        let spacing: CGFloat = 3.5
+        let iconWidth: CGFloat = 20.0
+        let iconHeight: CGFloat = 18.0
+        
+        let totalWidth = ceil(textSize.width) + spacing + iconWidth
+        let totalHeight: CGFloat = 18.0
+        
+        let compositeImage = NSImage(size: NSSize(width: totalWidth, height: totalHeight), flipped: false) { _ in
+            // 1. Draw Percentage Text on LEFT
+            let textY = (totalHeight - textSize.height) / 2.0
+            attributedString.draw(at: CGPoint(x: 0, y: textY))
+            
+            // 2. Draw Saturn Potion on RIGHT
+            let iconX = ceil(textSize.width) + spacing
+            let iconY = (totalHeight - iconHeight) / 2.0
+            potionIcon.draw(in: CGRect(x: iconX, y: iconY, width: iconWidth, height: iconHeight))
+            
+            return true
+        }
+        
+        return compositeImage
+    }
+
     public static func renderAGPotionIcon(percent: Int, isTemplate: Bool = false) -> NSImage {
         let size = NSSize(width: 20, height: 18)
         let clampedPercent = max(0, min(100, percent))

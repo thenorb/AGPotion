@@ -41,21 +41,13 @@ struct AGPotionApp: App {
     private var menuBarLabel: some View {
         let percent = quotaService.quota.geminiFiveHour.remainingPercent
         let modelShort = shortModelName(quotaService.quota.activeModelName)
-        let icon = IconRenderer.renderAGPotionIcon(percent: percent)
+        let badgeImage = IconRenderer.renderMenuBarBadge(
+            percent: percent,
+            modelShort: modelShort,
+            showModel: quotaService.showModelInMenuBar
+        )
         
-        let text: String = {
-            if quotaService.showModelInMenuBar {
-                return "\(modelShort): \(percent)%"
-            } else {
-                return "\(percent)%"
-            }
-        }()
-
-        return HStack(spacing: 3) {
-            Text(text)
-                .font(.system(size: 12, weight: .medium))
-            Image(nsImage: icon)
-        }
+        return Image(nsImage: badgeImage)
     }
 
     private func shortModelName(_ full: String) -> String {
