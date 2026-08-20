@@ -230,12 +230,6 @@ public struct MenuBarView: View {
     }
 
     private func colorForPercent(_ percent: Int) -> Color {
-        if percent > 50 {
-            return .green
-        } else if percent > 20 {
-            return .yellow
-        } else {
-            return .red
-        }
+        IconRenderer.swiftUIColorForThreshold(percent)
     }
 }
