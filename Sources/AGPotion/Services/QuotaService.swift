@@ -210,12 +210,12 @@ public final class QuotaService: ObservableObject {
 
     private func formatModelName(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.localizedCaseInsensitiveContains("claude") || trimmed.localizedCaseInsensitiveContains("sonnet") {
-            // Preserve Claude variant details
-            if trimmed.localizedCaseInsensitiveContains("thinking") {
-                return "Claude Sonnet (Thinking)"
+        if trimmed.localizedCaseInsensitiveContains("claude") || trimmed.localizedCaseInsensitiveContains("sonnet") || trimmed.localizedCaseInsensitiveContains("opus") {
+            let isThinking = trimmed.localizedCaseInsensitiveContains("thinking")
+            if trimmed.localizedCaseInsensitiveContains("opus") {
+                return isThinking ? "Claude Opus (Thinking)" : "Claude Opus"
             }
-            return "Claude Sonnet"
+            return isThinking ? "Claude Sonnet (Thinking)" : "Claude Sonnet"
         } else if trimmed.localizedCaseInsensitiveContains("gpt") {
             return "GPT-4o"
         } else if trimmed.localizedCaseInsensitiveContains("flash") {
