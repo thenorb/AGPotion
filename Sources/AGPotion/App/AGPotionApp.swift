@@ -39,7 +39,7 @@ struct AGPotionApp: App {
     }
 
     private var menuBarLabel: some View {
-        let percent = quotaService.quota.geminiFiveHour.remainingPercent
+        let percent = quotaService.quota.primaryActiveBucket.remainingPercent
         let modelShort = shortModelName(quotaService.quota.activeModelName)
         let badgeImage = IconRenderer.renderMenuBarBadge(
             percent: percent,

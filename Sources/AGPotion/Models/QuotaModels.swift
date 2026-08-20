@@ -48,4 +48,33 @@ public struct QuotaSummary: Equatable, Codable {
         self.creditOveragesEnabled = creditOveragesEnabled
         self.lastUpdated = lastUpdated
     }
+
+    public var isClaudeOrGPT: Bool {
+        let name = activeModelName.lowercased()
+        return name.contains("claude") || name.contains("gpt") || name.contains("openai") || name.contains("anthropic")
+    }
+
+    public var primaryActiveBucket: QuotaBucket {
+        isClaudeOrGPT ? claudeGptFiveHour : geminiFiveHour
+    }
+
+    public var secondaryActiveBucket: QuotaBucket {
+        isClaudeOrGPT ? claudeGptWeekly : geminiWeekly
+    }
+
+    public var primaryFamilyName: String {
+        isClaudeOrGPT ? "Claude & GPT" : "Gemini"
+    }
+
+    public var secondaryFamilyName: String {
+        isClaudeOrGPT ? "Gemini" : "Claude & GPT"
+    }
+
+    public var otherFamilyFiveHourBucket: QuotaBucket {
+        isClaudeOrGPT ? geminiFiveHour : claudeGptFiveHour
+    }
+
+    public var otherFamilyWeeklyBucket: QuotaBucket {
+        isClaudeOrGPT ? geminiWeekly : claudeGptWeekly
+    }
 }
