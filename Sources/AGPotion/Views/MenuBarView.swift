@@ -14,59 +14,160 @@ public struct MenuBarView: View {
     public init() {}
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Header: Active Model & Plan & Switcher
-            headerSection
+        VStack(alignment: .leading, spacing: 12) {
+            // Section 1: Gemini Models
+            geminiSection
 
             Divider()
-                .opacity(0.3)
+                .opacity(0.35)
 
-            // Primary Quota: 5-Hour Limit for Current Model Family
-            primaryFiveHourSection
-
-            // Secondary Quota: Weekly Limit for Current Model Family
-            primaryWeeklySection
+            // Section 2: Claude and GPT models
+            claudeGptSection
 
             Divider()
-                .opacity(0.3)
+                .opacity(0.35)
 
-            // Other Model Family Quotas
-            secondaryFamilySection
-
-            Divider()
-                .opacity(0.3)
-
-            // Footer: Timestamp & Controls
-            footerSection
-
-            Divider()
-                .opacity(0.3)
-
-            // App Actions: Launch at login, Model in Menu Bar, Quit
-            actionsSection
+            // Section 3: Model Selector & App Controls
+            controlsSection
         }
-        .padding(12)
-        .frame(width: 295)
+        .padding(14)
+        .frame(width: 310)
     }
 
-    // MARK: - Sections
+    // MARK: - Gemini Models Section
 
-    private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 3) {
+    private var geminiSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Gemini Models")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.secondary)
+                
+                Spacer()
+
+                if !quotaService.quota.isClaudeOrGPT {
+                    Text("Active")
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(Color.green.opacity(0.18))
+                        .foregroundColor(.green)
+                        .cornerRadius(4)
+                }
+            }
+
+            // Weekly Limit Row
+            quotaRow(
+                title: "Weekly Limit Remaining",
+                percent: quotaService.quota.geminiWeekly.remainingPercent,
+                subtitle: quotaService.quota.geminiWeekly.subtitle
+            )
+
+            // Five Hour Limit Row
+            quotaRow(
+                title: "Five Hour Limit Remaining",
+                percent: quotaService.quota.geminiFiveHour.remainingPercent,
+                subtitle: quotaService.quota.geminiFiveHour.subtitle
+            )
+        }
+    }
+
+    // MARK: - Claude and GPT models Section
+
+    private var claudeGptSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Claude and GPT models")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.secondary)
+
+                Spacer()
+
+                if quotaService.quota.isClaudeOrGPT {
+                    Text("Active")
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(Color.blue.opacity(0.18))
+                        .foregroundColor(.blue)
+                        .cornerRadius(4)
+                }
+            }
+
+            // Weekly Limit Row
+            quotaRow(
+                title: "Weekly Limit Remaining",
+                percent: quotaService.quota.claudeGptWeekly.remainingPercent,
+                subtitle: nil
+            )
+
+            // Five Hour Limit Row
+            quotaRow(
+                title: "Five Hour Limit Remaining",
+                percent: quotaService.quota.claudeGptFiveHour.remainingPercent,
+                subtitle: nil
+            )
+        }
+    }
+
+    // MARK: - Quota Row Helper
+
+    private func quotaRow(title: String, percent: Int, subtitle: String?) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundColor(.primary)
+
+                if let sub = subtitle, !sub.isEmpty {
+                    Text(sub)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Spacer()
+
+            HStack(spacing: 6) {
+                Text("\(percent)%")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.primary)
+
+                CircularProgressView(
+                    progress: Double(percent) / 100.0,
+                    color: IconRenderer.swiftUIColorForThreshold(percent),
+                    lineWidth: 2.5,
+                    size: 16.0
+                )
+            }
+            .padding(.top, 1)
+        }
+    }
+
+    // MARK: - Controls Section
+
+    private var controlsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Model Selector Menu
             HStack {
                 Menu {
                     Button("Auto-Detect from Antigravity") {
                         quotaService.selectModel("Auto-Detect")
                     }
                     Divider()
-                    Button("Claude 3.7 Sonnet") {
-                        quotaService.selectModel("Claude 3.7 Sonnet")
+                    Button("Gemini 3.7 Flash (High)") {
+                        quotaService.selectModel("Gemini 3.7 Flash (High)")
                     }
-                    Button("Gemini 3.7 Flash") {
-                        quotaService.selectModel("Gemini 3.7 Flash")
+                    Button("Gemini 3.7 Flash (Medium)") {
+                        quotaService.selectModel("Gemini 3.7 Flash (Medium)")
                     }
                     Button("Gemini 3.7 Pro") {
                         quotaService.selectModel("Gemini 3.7 Pro")
+                    }
+                    Button("Claude 3.7 Sonnet") {
+                        quotaService.selectModel("Claude 3.7 Sonnet")
                     }
                     Button("GPT-4o") {
                         quotaService.selectModel("GPT-4o")
@@ -74,7 +175,7 @@ public struct MenuBarView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("Model: \(quotaService.quota.activeModelName)")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundColor(.primary)
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 9))
@@ -82,104 +183,17 @@ public struct MenuBarView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                
+
                 Spacer()
 
                 if quotaService.quota.isAppRunning {
                     Circle()
                         .fill(Color.green)
-                        .frame(width: 7, height: 7)
+                        .frame(width: 6, height: 6)
                         .help("Antigravity is active")
                 }
             }
 
-            HStack {
-                Text(quotaService.quota.planName)
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-
-                if quotaService.selectedModelOverride != "Auto-Detect" {
-                    Text("• Manual")
-                        .font(.system(size: 11))
-                        .foregroundColor(.orange)
-                }
-
-                if quotaService.quota.creditOveragesEnabled {
-                    Text("• Overages On")
-                        .font(.system(size: 11))
-                        .foregroundColor(.blue)
-                }
-            }
-        }
-    }
-
-    private var primaryFiveHourSection: some View {
-        let bucket = quotaService.quota.primaryActiveBucket
-        let family = quotaService.quota.primaryFamilyName
-        
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("\(family) 5-Hour Limit")
-                    .font(.system(size: 12, weight: .medium))
-                Spacer()
-                Text("\(bucket.remainingPercent)%")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(colorForPercent(bucket.remainingPercent))
-            }
-
-            ProgressView(value: bucket.progressFraction)
-                .progressViewStyle(LinearProgressViewStyle(tint: colorForPercent(bucket.remainingPercent)))
-                .scaleEffect(x: 1, y: 0.6, anchor: .center)
-
-            Text("Resets in \(bucket.resetDescription)")
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-        }
-    }
-
-    private var primaryWeeklySection: some View {
-        let bucket = quotaService.quota.secondaryActiveBucket
-        let family = quotaService.quota.primaryFamilyName
-
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("\(family) Weekly Limit")
-                    .font(.system(size: 12, weight: .medium))
-                Spacer()
-                Text("\(bucket.remainingPercent)%")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(colorForPercent(bucket.remainingPercent))
-            }
-
-            ProgressView(value: bucket.progressFraction)
-                .progressViewStyle(LinearProgressViewStyle(tint: colorForPercent(bucket.remainingPercent)))
-                .scaleEffect(x: 1, y: 0.6, anchor: .center)
-
-            Text("Resets in \(bucket.resetDescription)")
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-        }
-    }
-
-    private var secondaryFamilySection: some View {
-        let otherFamily = quotaService.quota.secondaryFamilyName
-        let fiveHour = quotaService.quota.otherFamilyFiveHourBucket
-        let weekly = quotaService.quota.otherFamilyWeeklyBucket
-
-        return VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text("\(otherFamily) models")
-                    .font(.system(size: 12, weight: .medium))
-                Spacer()
-                Text("\(fiveHour.remainingPercent)% 5h • \(weekly.remainingPercent)% wk")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.secondary)
-            }
-        }
-    }
-
-    private var footerSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
             Text("Last updated: \(Self.dateFormatter.string(from: quotaService.quota.lastUpdated))")
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
@@ -239,11 +253,11 @@ public struct MenuBarView: View {
                     .buttonStyle(.plain)
                 }
             }
-        }
-    }
 
-    private var actionsSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
+            Divider()
+                .opacity(0.25)
+
+            // Preferences
             Toggle("Show Model in Menu Bar", isOn: $quotaService.showModelInMenuBar)
                 .font(.system(size: 12))
                 .toggleStyle(.checkbox)
@@ -269,9 +283,5 @@ public struct MenuBarView: View {
             }
             .padding(.top, 2)
         }
-    }
-
-    private func colorForPercent(_ percent: Int) -> Color {
-        IconRenderer.swiftUIColorForThreshold(percent)
     }
 }

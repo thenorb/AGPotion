@@ -1,13 +1,20 @@
 import Foundation
 
 public struct QuotaBucket: Equatable, Codable {
+    public var title: String
     public var remainingPercent: Int
-    public var resetDescription: String
+    public var subtitle: String
     public var resetDate: Date?
 
-    public init(remainingPercent: Int, resetDescription: String, resetDate: Date? = nil) {
+    public init(
+        title: String = "Limit Remaining",
+        remainingPercent: Int,
+        subtitle: String = "",
+        resetDate: Date? = nil
+    ) {
+        self.title = title
         self.remainingPercent = remainingPercent
-        self.resetDescription = resetDescription
+        self.subtitle = subtitle
         self.resetDate = resetDate
     }
 
@@ -20,31 +27,47 @@ public struct QuotaSummary: Equatable, Codable {
     public var planName: String
     public var activeModelName: String
     public var isAppRunning: Bool
-    public var geminiFiveHour: QuotaBucket
     public var geminiWeekly: QuotaBucket
-    public var claudeGptFiveHour: QuotaBucket
+    public var geminiFiveHour: QuotaBucket
     public var claudeGptWeekly: QuotaBucket
+    public var claudeGptFiveHour: QuotaBucket
     public var creditOveragesEnabled: Bool
     public var lastUpdated: Date
 
     public init(
         planName: String = "Google AI Pro",
-        activeModelName: String = "Gemini 3.7 Flash",
+        activeModelName: String = "Gemini 3.7 Flash (High)",
         isAppRunning: Bool = true,
-        geminiFiveHour: QuotaBucket = QuotaBucket(remainingPercent: 92, resetDescription: "21 min"),
-        geminiWeekly: QuotaBucket = QuotaBucket(remainingPercent: 96, resetDescription: "3 days, 23 hours"),
-        claudeGptFiveHour: QuotaBucket = QuotaBucket(remainingPercent: 100, resetDescription: "5 hours"),
-        claudeGptWeekly: QuotaBucket = QuotaBucket(remainingPercent: 100, resetDescription: "7 days"),
+        geminiWeekly: QuotaBucket = QuotaBucket(
+            title: "Weekly Limit Remaining",
+            remainingPercent: 94,
+            subtitle: "You have used some of your weekly limit, it will fully refresh in 3 days, 23 hours."
+        ),
+        geminiFiveHour: QuotaBucket = QuotaBucket(
+            title: "Five Hour Limit Remaining",
+            remainingPercent: 90,
+            subtitle: "You have used some of your 5-hour limit, it will fully refresh in 21 minutes."
+        ),
+        claudeGptWeekly: QuotaBucket = QuotaBucket(
+            title: "Weekly Limit Remaining",
+            remainingPercent: 100,
+            subtitle: "Full weekly limit available."
+        ),
+        claudeGptFiveHour: QuotaBucket = QuotaBucket(
+            title: "Five Hour Limit Remaining",
+            remainingPercent: 100,
+            subtitle: "Full 5-hour limit available."
+        ),
         creditOveragesEnabled: Bool = false,
         lastUpdated: Date = Date()
     ) {
         self.planName = planName
         self.activeModelName = activeModelName
         self.isAppRunning = isAppRunning
-        self.geminiFiveHour = geminiFiveHour
         self.geminiWeekly = geminiWeekly
-        self.claudeGptFiveHour = claudeGptFiveHour
+        self.geminiFiveHour = geminiFiveHour
         self.claudeGptWeekly = claudeGptWeekly
+        self.claudeGptFiveHour = claudeGptFiveHour
         self.creditOveragesEnabled = creditOveragesEnabled
         self.lastUpdated = lastUpdated
     }
@@ -56,25 +79,5 @@ public struct QuotaSummary: Equatable, Codable {
 
     public var primaryActiveBucket: QuotaBucket {
         isClaudeOrGPT ? claudeGptFiveHour : geminiFiveHour
-    }
-
-    public var secondaryActiveBucket: QuotaBucket {
-        isClaudeOrGPT ? claudeGptWeekly : geminiWeekly
-    }
-
-    public var primaryFamilyName: String {
-        isClaudeOrGPT ? "Claude & GPT" : "Gemini"
-    }
-
-    public var secondaryFamilyName: String {
-        isClaudeOrGPT ? "Gemini" : "Claude & GPT"
-    }
-
-    public var otherFamilyFiveHourBucket: QuotaBucket {
-        isClaudeOrGPT ? geminiFiveHour : claudeGptFiveHour
-    }
-
-    public var otherFamilyWeeklyBucket: QuotaBucket {
-        isClaudeOrGPT ? geminiWeekly : claudeGptWeekly
     }
 }
