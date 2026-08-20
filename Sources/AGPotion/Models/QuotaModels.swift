@@ -41,22 +41,22 @@ public struct QuotaSummary: Equatable, Codable {
         geminiWeekly: QuotaBucket = QuotaBucket(
             title: "Weekly Limit Remaining",
             remainingPercent: 94,
-            subtitle: "You have used some of your weekly limit, it will fully refresh in 3 days, 23 hours."
+            subtitle: "Resets in 3 days, 23 hours"
         ),
         geminiFiveHour: QuotaBucket = QuotaBucket(
             title: "Five Hour Limit Remaining",
             remainingPercent: 90,
-            subtitle: "You have used some of your 5-hour limit, it will fully refresh in 21 minutes."
+            subtitle: "Resets in 21 minutes"
         ),
         claudeGptWeekly: QuotaBucket = QuotaBucket(
             title: "Weekly Limit Remaining",
             remainingPercent: 100,
-            subtitle: "Full weekly limit available."
+            subtitle: "Resets in 7 days"
         ),
         claudeGptFiveHour: QuotaBucket = QuotaBucket(
             title: "Five Hour Limit Remaining",
             remainingPercent: 100,
-            subtitle: "Full 5-hour limit available."
+            subtitle: "Resets in 5 hours"
         ),
         creditOveragesEnabled: Bool = false,
         lastUpdated: Date = Date()

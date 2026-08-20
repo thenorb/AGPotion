@@ -34,14 +34,13 @@ public final class QuotaService: ObservableObject {
     }
 
     private var timer: Timer?
-    private let cacheKey = "cached_ag_quota_summary_v2"
+    private let cacheKey = "cached_ag_quota_summary_v3"
 
     private init() {
         let savedInterval = UserDefaults.standard.integer(forKey: "refreshIntervalMinutes")
         self.refreshIntervalMinutes = savedInterval > 0 ? savedInterval : 5
         self.showModelInMenuBar = UserDefaults.standard.bool(forKey: "showModelInMenuBar")
         
-        // Reset any stale override and default to Auto-Detect
         let savedOverride = UserDefaults.standard.string(forKey: "selectedModelOverride") ?? "Auto-Detect"
         self.selectedModelOverride = savedOverride
 
@@ -149,7 +148,6 @@ public final class QuotaService: ObservableObject {
                     // Search backwards for the most recent USER_SETTINGS_CHANGE
                     for line in lines.reversed() {
                         if line.contains("USER_SETTINGS_CHANGE") && line.contains("Model Selection") {
-                            // Extract exact model name
                             if let match = extractModelFromSettingsChange(line) {
                                 return match
                             }
@@ -163,7 +161,6 @@ public final class QuotaService: ObservableObject {
     }
 
     private func extractModelFromSettingsChange(_ text: String) -> String? {
-        // Pattern: "The user changed setting `Model Selection` from ... to (.*)."
         let pattern = #"(?:Model Selection[`\s]*from\s+.*?to\s+)([^.\n]+)"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let match = regex.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text)),
@@ -204,22 +201,22 @@ public final class QuotaService: ObservableObject {
             geminiWeekly: QuotaBucket(
                 title: "Weekly Limit Remaining",
                 remainingPercent: 94,
-                subtitle: "You have used some of your weekly limit, it will fully refresh in 3 days, 23 hours."
+                subtitle: "Resets in 3 days, 23 hours"
             ),
             geminiFiveHour: QuotaBucket(
                 title: "Five Hour Limit Remaining",
                 remainingPercent: 90,
-                subtitle: "You have used some of your 5-hour limit, it will fully refresh in 21 minutes."
+                subtitle: "Resets in 21 minutes"
             ),
             claudeGptWeekly: QuotaBucket(
                 title: "Weekly Limit Remaining",
                 remainingPercent: 100,
-                subtitle: "Full weekly limit available."
+                subtitle: "Resets in 7 days"
             ),
             claudeGptFiveHour: QuotaBucket(
                 title: "Five Hour Limit Remaining",
                 remainingPercent: 100,
-                subtitle: "Full 5-hour limit available."
+                subtitle: "Resets in 5 hours"
             ),
             creditOveragesEnabled: false,
             lastUpdated: Date()
