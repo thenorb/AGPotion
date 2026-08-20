@@ -131,33 +131,70 @@ public final class QuotaService: ObservableObject {
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser
 
-        // 1. Check transcripts in ~/.gemini/antigravity/brain/*/transcript.jsonl
+        // Check transcripts in ~/.gemini/antigravity/brain/*/transcript.jsonl
         let brainDir = home.appendingPathComponent(".gemini/antigravity/brain")
-        if let convoFolders = try? fm.contentsOfDirectory(at: brainDir, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles) {
-            let sortedFolders = convoFolders.sorted {
-                let d1 = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date.distantPast
-                let d2 = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date.distantPast
-                return d1 > d2
-            }
+        guard let convoFolders = try? fm.contentsOfDirectory(at: brainDir, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles) else {
+            return "Gemini 3.7 Flash (High)"
+        }
 
-            for folder in sortedFolders.prefix(5) {
-                let transcriptPath = folder.appendingPathComponent(".system_generated/logs/transcript.jsonl")
-                if let content = try? String(contentsOf: transcriptPath, encoding: .utf8) {
-                    let lines = content.components(separatedBy: "\n").filter { !$0.isEmpty }
-                    
-                    // Search backwards for the most recent USER_SETTINGS_CHANGE
-                    for line in lines.reversed() {
-                        if line.contains("USER_SETTINGS_CHANGE") && line.contains("Model Selection") {
-                            if let match = extractModelFromSettingsChange(line) {
-                                return match
-                            }
-                        }
+        let sortedFolders = convoFolders.sorted {
+            let d1 = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date.distantPast
+            let d2 = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date.distantPast
+            return d1 > d2
+        }
+
+        // Collect (stepIndex, model) pairs across conversations, pick globally newest
+        var allChanges: [(stepIndex: Int, model: String)] = []
+
+        for folder in sortedFolders.prefix(6) {
+            let transcriptPath = folder.appendingPathComponent(".system_generated/logs/transcript.jsonl")
+            guard let content = try? String(contentsOf: transcriptPath, encoding: .utf8) else { continue }
+
+            let lines = content.components(separatedBy: "\n").filter { !$0.isEmpty }
+            for line in lines {
+                guard line.contains("USER_SETTINGS_CHANGE"), line.contains("Model Selection") else { continue }
+                // Parse step_index from JSON
+                let stepIndex = extractStepIndex(from: line) ?? 0
+                // Extract each <USER_SETTINGS_CHANGE>...</USER_SETTINGS_CHANGE> block in line
+                let blocks = extractSettingsChangeBlocks(from: line)
+                for block in blocks {
+                    if let model = parseModelFromBlock(block) {
+                        allChanges.append((stepIndex: stepIndex, model: model))
                     }
                 }
             }
         }
 
-        return "Gemini 3.7 Flash (High)"
+        // The last recorded change (by natural occurrence in the file, already scanning reversed)
+        return allChanges.last?.model ?? "Gemini 3.7 Flash (High)"
+    }
+
+    private func extractStepIndex(from jsonLine: String) -> Int? {
+        guard let regex = try? NSRegularExpression(pattern: #""step_index"\s*:\s*(\d+)"#),
+              let match = regex.firstMatch(in: jsonLine, range: NSRange(jsonLine.startIndex..., in: jsonLine)),
+              let range = Range(match.range(at: 1), in: jsonLine) else { return nil }
+        return Int(jsonLine[range])
+    }
+
+    private func extractSettingsChangeBlocks(from line: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: #"<USER_SETTINGS_CHANGE>(.*?)</USER_SETTINGS_CHANGE>"#, options: .dotMatchesLineSeparators) else { return [] }
+        let ns = line as NSString
+        let matches = regex.matches(in: line, range: NSRange(location: 0, length: ns.length))
+        return matches.compactMap { m -> String? in
+            guard let r = Range(m.range(at: 1), in: line) else { return nil }
+            return String(line[r])
+        }
+    }
+
+    private func parseModelFromBlock(_ block: String) -> String? {
+        guard block.contains("Model Selection") else { return nil }
+        // Match: "from X to Y" - capture Y
+        let pattern = #"Model Selection[^f]*from\s+.+?\s+to\s+([A-Za-z0-9\s\.\(\)]+?)[\.\\\n]"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: block, range: NSRange(block.startIndex..., in: block)),
+              let range = Range(match.range(at: 1), in: block) else { return nil }
+        let raw = String(block[range]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return formatModelName(raw)
     }
 
     private func extractModelFromSettingsChange(_ text: String) -> String? {
@@ -174,23 +211,27 @@ public final class QuotaService: ObservableObject {
 
     private func formatModelName(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.localizedCaseInsensitiveContains("flash") {
-            if trimmed.localizedCaseInsensitiveContains("high") {
-                return "Gemini 3.7 Flash (High)"
-            } else if trimmed.localizedCaseInsensitiveContains("medium") {
-                return "Gemini 3.7 Flash (Medium)"
-            } else if trimmed.localizedCaseInsensitiveContains("low") {
-                return "Gemini 3.7 Flash (Low)"
+        if trimmed.localizedCaseInsensitiveContains("claude") || trimmed.localizedCaseInsensitiveContains("sonnet") {
+            // Preserve Claude variant details
+            if trimmed.localizedCaseInsensitiveContains("thinking") {
+                return "Claude Sonnet (Thinking)"
             }
-            return "Gemini 3.7 Flash"
-        } else if trimmed.localizedCaseInsensitiveContains("claude") || trimmed.localizedCaseInsensitiveContains("sonnet") {
-            return "Claude 3.7 Sonnet"
+            return "Claude Sonnet"
         } else if trimmed.localizedCaseInsensitiveContains("gpt") {
             return "GPT-4o"
+        } else if trimmed.localizedCaseInsensitiveContains("flash") {
+            if trimmed.localizedCaseInsensitiveContains("high") {
+                return "Gemini Flash (High)"
+            } else if trimmed.localizedCaseInsensitiveContains("medium") {
+                return "Gemini Flash (Medium)"
+            } else if trimmed.localizedCaseInsensitiveContains("low") {
+                return "Gemini Flash (Low)"
+            }
+            return "Gemini Flash"
         } else if trimmed.localizedCaseInsensitiveContains("pro") {
-            return "Gemini 3.7 Pro"
+            return "Gemini Pro"
         }
-        return trimmed.isEmpty ? "Gemini 3.7 Flash (High)" : trimmed
+        return trimmed.isEmpty ? "Gemini Flash (High)" : trimmed
     }
 
     private func fetchLiveQuotaFromLanguageServer(activeModel: String, isRunning: Bool) async -> QuotaSummary? {
