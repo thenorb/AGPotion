@@ -131,42 +131,41 @@ public final class QuotaService: ObservableObject {
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser
 
-        // Check transcripts in ~/.gemini/antigravity/brain/*/transcript.jsonl
         let brainDir = home.appendingPathComponent(".gemini/antigravity/brain")
         guard let convoFolders = try? fm.contentsOfDirectory(at: brainDir, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles) else {
-            return "Gemini 3.7 Flash (High)"
+            return "Gemini Flash (High)"
         }
 
-        let sortedFolders = convoFolders.sorted {
-            let d1 = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date.distantPast
-            let d2 = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date.distantPast
-            return d1 > d2
-        }
+        // Collect ALL (transcript_file_mtime, step_index, model) across all conversations
+        var allChanges: [(fileMtime: Double, stepIndex: Int, model: String)] = []
 
-        // Collect (stepIndex, model) pairs across conversations, pick globally newest
-        var allChanges: [(stepIndex: Int, model: String)] = []
-
-        for folder in sortedFolders.prefix(6) {
+        for folder in convoFolders {
             let transcriptPath = folder.appendingPathComponent(".system_generated/logs/transcript.jsonl")
-            guard let content = try? String(contentsOf: transcriptPath, encoding: .utf8) else { continue }
+            guard fm.fileExists(atPath: transcriptPath.path),
+                  let attrs = try? fm.attributesOfItem(atPath: transcriptPath.path),
+                  let fileMtime = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970,
+                  let content = try? String(contentsOf: transcriptPath, encoding: .utf8) else { continue }
 
             let lines = content.components(separatedBy: "\n").filter { !$0.isEmpty }
             for line in lines {
                 guard line.contains("USER_SETTINGS_CHANGE"), line.contains("Model Selection") else { continue }
-                // Parse step_index from JSON
                 let stepIndex = extractStepIndex(from: line) ?? 0
-                // Extract each <USER_SETTINGS_CHANGE>...</USER_SETTINGS_CHANGE> block in line
                 let blocks = extractSettingsChangeBlocks(from: line)
                 for block in blocks {
                     if let model = parseModelFromBlock(block) {
-                        allChanges.append((stepIndex: stepIndex, model: model))
+                        allChanges.append((fileMtime: fileMtime, stepIndex: stepIndex, model: model))
                     }
                 }
             }
         }
 
-        // The last recorded change (by natural occurrence in the file, already scanning reversed)
-        return allChanges.last?.model ?? "Gemini 3.7 Flash (High)"
+        // Sort ascending by (file mtime, step index) — last entry is the true most-recent change
+        allChanges.sort { a, b in
+            if a.fileMtime != b.fileMtime { return a.fileMtime < b.fileMtime }
+            return a.stepIndex < b.stepIndex
+        }
+
+        return allChanges.last?.model ?? "Gemini Flash (High)"
     }
 
     private func extractStepIndex(from jsonLine: String) -> Int? {
