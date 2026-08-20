@@ -3,39 +3,54 @@ import SwiftUI
 
 public struct IconRenderer {
     public static func renderAGPotionIcon(percent: Int, isTemplate: Bool = false) -> NSImage {
-        let size = NSSize(width: 18, height: 18)
+        let size = NSSize(width: 20, height: 18)
         let clampedPercent = max(0, min(100, percent))
         
         let image = NSImage(size: size, flipped: false) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             
-            // Color based on threshold
             let tintColor = colorForThreshold(clampedPercent)
+            let center = CGPoint(x: rect.midX, y: 8.5)
+            let radius: CGFloat = 5.8
+            let tiltAngle: CGFloat = -24.0 * .pi / 180.0
             
-            // 1. Draw Outer Flask / Orb Outline
-            let center = CGPoint(x: rect.midX, y: rect.midY - 1)
-            let radius: CGFloat = 6.5
+            // Outer Ring Dimensions
+            let outerRingRect = CGRect(x: -9.5, y: -2.6, width: 19.0, height: 5.2)
+            let innerRingRect = CGRect(x: -7.0, y: -1.9, width: 14.0, height: 3.8)
             
-            // Flask / Orb body
-            let orbPath = CGMutablePath()
-            orbPath.addArc(center: center, radius: radius, startAngle: 0, endAngle: .pi * 2, clockwise: false)
-            
-            // Flask Neck at top
-            let neckRect = CGRect(x: center.x - 2, y: center.y + 4.5, width: 4, height: 3.5)
-            orbPath.addRect(neckRect)
-            
-            // Flask Lip
-            let lipRect = CGRect(x: center.x - 3, y: center.y + 7.5, width: 6, height: 1.2)
-            orbPath.addRoundedRect(in: lipRect, cornerWidth: 0.6, cornerHeight: 0.6)
-            
-            // 2. Fill Liquid inside Orb based on Percentage (clipping to orb circle)
+            // MARK: 1. Draw Back Half of Saturn Ring (Behind the Orb)
             context.saveGState()
-            let clipPath = CGMutablePath()
-            clipPath.addArc(center: center, radius: radius - 1.0, startAngle: 0, endAngle: .pi * 2, clockwise: false)
-            context.addPath(clipPath)
+            context.translateBy(x: center.x, y: center.y)
+            context.rotate(by: tiltAngle)
+            
+            // Clip to upper half (behind the planet)
+            context.clip(to: CGRect(x: -11, y: 0, width: 22, height: 10))
+            
+            // Draw ring band
+            let backRingPath = CGMutablePath()
+            backRingPath.addEllipse(in: outerRingRect)
+            backRingPath.addEllipse(in: innerRingRect)
+            
+            tintColor.withAlphaComponent(0.55).setFill()
+            context.addPath(backRingPath)
+            context.fillPath(using: .evenOdd)
+            
+            // Ring edge strokes
+            tintColor.withAlphaComponent(0.95).setStroke()
+            context.setLineWidth(0.9)
+            context.addEllipse(in: outerRingRect)
+            context.strokePath()
+            context.addEllipse(in: innerRingRect)
+            context.strokePath()
+            context.restoreGState()
+            
+            // MARK: 2. Draw Flask / Orb Liquid Fill
+            context.saveGState()
+            let orbClipPath = CGMutablePath()
+            orbClipPath.addArc(center: center, radius: radius - 0.9, startAngle: 0, endAngle: .pi * 2, clockwise: false)
+            context.addPath(orbClipPath)
             context.clip()
             
-            // Fill height calculation
             let fillHeight = (radius * 2) * CGFloat(clampedPercent) / 100.0
             let fillY = (center.y - radius) + fillHeight
             let liquidRect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: fillHeight)
@@ -43,11 +58,11 @@ public struct IconRenderer {
             tintColor.setFill()
             context.fill(liquidRect)
             
-            // Subtle liquid surface meniscus / wave
-            if clampedPercent > 5 && clampedPercent < 95 {
+            // Subtle liquid wave meniscus
+            if clampedPercent > 4 && clampedPercent < 96 {
                 let surfacePath = CGMutablePath()
                 surfacePath.move(to: CGPoint(x: center.x - radius, y: fillY))
-                surfacePath.addQuadCurve(to: CGPoint(x: center.x + radius, y: fillY), control: CGPoint(x: center.x, y: fillY + 1.0))
+                surfacePath.addQuadCurve(to: CGPoint(x: center.x + radius, y: fillY), control: CGPoint(x: center.x, y: fillY + 0.8))
                 surfacePath.addLine(to: CGPoint(x: center.x + radius, y: center.y - radius))
                 surfacePath.addLine(to: CGPoint(x: center.x - radius, y: center.y - radius))
                 surfacePath.closeSubpath()
@@ -57,27 +72,59 @@ public struct IconRenderer {
             }
             context.restoreGState()
             
-            // 3. Draw Antigravity Orbital Ring (Tilted Oval around the Orb)
+            // MARK: 3. Draw Flask Glass Body & Neck
+            let flaskPath = CGMutablePath()
+            flaskPath.addArc(center: center, radius: radius, startAngle: 0, endAngle: .pi * 2, clockwise: false)
+            
+            // Flask Neck
+            let neckRect = CGRect(x: center.x - 1.8, y: center.y + 4.2, width: 3.6, height: 3.0)
+            flaskPath.addRect(neckRect)
+            
+            // Flask Lip / Rim
+            let lipRect = CGRect(x: center.x - 2.8, y: center.y + 6.8, width: 5.6, height: 1.1)
+            flaskPath.addRoundedRect(in: lipRect, cornerWidth: 0.5, cornerHeight: 0.5)
+            
+            context.setLineWidth(1.0)
+            let glassOutlineColor = NSColor.labelColor.withAlphaComponent(0.75)
+            glassOutlineColor.setStroke()
+            context.addPath(flaskPath)
+            context.strokePath()
+            
+            // MARK: 4. Draw Front Half of Saturn Ring (In Front of the Orb)
             context.saveGState()
             context.translateBy(x: center.x, y: center.y)
-            context.rotate(by: -22.0 * .pi / 180.0) // Tilt 22 degrees
+            context.rotate(by: tiltAngle)
             
-            let ringRect = CGRect(x: -8.5, y: -2.2, width: 17.0, height: 4.4)
-            let ringPath = CGPath(ellipseIn: ringRect, transform: nil)
+            // Clip to lower half (in front of the planet)
+            context.clip(to: CGRect(x: -11, y: -10, width: 22, height: 10))
             
-            // Draw ring outline
-            context.setLineWidth(1.1)
-            tintColor.withAlphaComponent(0.9).setStroke()
-            context.addPath(ringPath)
+            // Draw ring band
+            let frontRingPath = CGMutablePath()
+            frontRingPath.addEllipse(in: outerRingRect)
+            frontRingPath.addEllipse(in: innerRingRect)
+            
+            tintColor.withAlphaComponent(0.75).setFill()
+            context.addPath(frontRingPath)
+            context.fillPath(using: .evenOdd)
+            
+            // Ring edge strokes
+            tintColor.withAlphaComponent(1.0).setStroke()
+            context.setLineWidth(1.0)
+            context.addEllipse(in: outerRingRect)
+            context.strokePath()
+            context.addEllipse(in: innerRingRect)
             context.strokePath()
             context.restoreGState()
             
-            // 4. Draw Outer Glass Outline
-            context.setLineWidth(1.1)
-            let outlineColor = NSColor.labelColor.withAlphaComponent(0.75)
-            outlineColor.setStroke()
-            context.addPath(orbPath)
+            // MARK: 5. Specular Glass Highlight (Top Left Reflection)
+            context.saveGState()
+            let highlightPath = CGMutablePath()
+            highlightPath.addArc(center: CGPoint(x: center.x - 0.5, y: center.y + 0.5), radius: radius - 1.8, startAngle: .pi * 0.75, endAngle: .pi * 1.15, clockwise: false)
+            context.setLineWidth(0.8)
+            NSColor.white.withAlphaComponent(0.65).setStroke()
+            context.addPath(highlightPath)
             context.strokePath()
+            context.restoreGState()
             
             return true
         }
