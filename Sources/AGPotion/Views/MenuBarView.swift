@@ -198,6 +198,12 @@ public struct MenuBarView: View {
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
 
+            if let errorMsg = quotaService.lastErrorMessage {
+                Text("⚠ \(errorMsg)")
+                    .font(.system(size: 10))
+                    .foregroundColor(.orange)
+            }
+
             // Refresh Row
             HStack {
                 Button(action: {

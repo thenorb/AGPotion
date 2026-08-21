@@ -101,7 +101,6 @@ public final class QuotaService: ObservableObject {
         var updated = self.quota
         updated.isAppRunning = isRunning
         updated.activeModelName = currentModel
-        updated.lastUpdated = Date()
 
         // 4. If Antigravity is running, refresh live values
         if let liveQuota = await fetchLiveQuotaFromLanguageServer(activeModel: currentModel, isRunning: isRunning) {
@@ -110,6 +109,10 @@ public final class QuotaService: ObservableObject {
             updated.claudeGptWeekly = liveQuota.claudeGptWeekly
             updated.claudeGptFiveHour = liveQuota.claudeGptFiveHour
             updated.planName = liveQuota.planName
+            updated.lastUpdated = Date()
+            lastErrorMessage = nil
+        } else if isRunning {
+            lastErrorMessage = "Could not connect to Antigravity"
         }
 
         self.quota = updated
